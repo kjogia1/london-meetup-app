@@ -10,9 +10,10 @@ import {
   solve,
   type BackendStatus,
   type SessionHandle,
+  STATIC_MODE,
 } from "../api/client";
 import type { MeetingCandidate, Mode, Objective, Participant, SolveResult } from "../types/meetup";
-import { buildShareUrl, currentSharePath, encodeShareState, randomRoomId, readShareFragment } from "../lib/shareState";
+import { buildShareUrl, buildStaticShareUrl, currentSharePath, encodeShareState, randomRoomId, readShareFragment, readShareFromLocation } from "../lib/shareState";
 
 export const MAX_PARTICIPANTS = 8;
 
@@ -68,8 +69,32 @@ export function useMeetup(roomId: string | undefined, navigate: (to: string, opt
   // ---------- Load session for /s/:roomId (or legacy /m/:roomId) ----------
   useEffect(() => {
     slugRef.current = roomId;
-    if (!roomId) {
+    if (!roomId && !STATIC_MODE) {
       setKind("none");
+      setLoadingSession(false);
+      return;
+    }
+    if (STATIC_MODE) {
+      // Static hosting: the whole meetup lives in the URL (#s=... or ?s=...); no backend session lookup.
+      const shared = readShareFromLocation();
+      if (shared) {
+        setKind("stateless");
+        setParticipants(shared.participants);
+        if (shared.title) setTitle(shared.title);
+        if (shared.objective) setObjectiveState(shared.objective);
+        setConfirmedId(shared.confirmedId ?? null);
+        setDepartureState(shared.departureTime ?? null);
+        if (!shared.participants.length && roomId) setNotFound(false);
+      } else if (roomId) {
+        setNotFound(true);
+        setKind("none");
+      } else {
+        setKind("none");
+      }
+      setLoadingSession(false);
+      return;
+    }
+    if (!roomId) {
       setLoadingSession(false);
       return;
     }
@@ -129,9 +154,11 @@ export function useMeetup(roomId: string | undefined, navigate: (to: string, opt
 
   // ---------- Stateless links: keep the URL fragment in sync with local edits ----------
   useEffect(() => {
-    if (kind !== "stateless" || !slugRef.current) return;
+    if (kind !== "stateless" || (!slugRef.current && !STATIC_MODE)) return;
     const enc = encodeShareState(participants, { title, objective, confirmedId, departureTime });
-    const url = `${currentSharePath()}${slugRef.current}#s=${enc}`;
+    const url = STATIC_MODE
+      ? `${window.location.pathname}${window.location.search.replace(/([?&])s=[A-Za-z0-9_-]+&?/, "$1").replace(/[?&]$/, "")}#s=${enc}`
+      : `${currentSharePath()}${slugRef.current}#s=${enc}`;
     window.history.replaceState(window.history.state, "", url);
   }, [kind, participants, title, objective, confirmedId, departureTime]);
 
@@ -309,6 +336,16 @@ export function useMeetup(roomId: string | undefined, navigate: (to: string, opt
   /** Creates a shareable session (backend, else browser-local) and navigates to /s/:slug. Returns the share URL. */
   const createLink = useCallback(
     async (seed?: Participant[]): Promise<string> => {
+      if (STATIC_MODE) {
+        // Static hosting: embed the meetup in the URL fragment on this page; no session is created.
+        const ps = seed ?? participants;
+        if (seed) setParticipants(seed);
+        setKind("stateless");
+        const enc = encodeShareState(ps, { title, objective, departureTime, confirmedId });
+        const url = buildStaticShareUrl(enc);
+        window.history.replaceState(window.history.state, "", `${window.location.pathname}#s=${enc}`);
+        return url;
+      }
       if (slugRef.current && kind !== "none") return getShareUrl();
       const ps = seed ?? participants;
       if (seed) setParticipants(seed);
@@ -344,6 +381,7 @@ export function useMeetup(roomId: string | undefined, navigate: (to: string, opt
 
   const getShareUrl = useCallback((): string => {
     const slug = slugRef.current;
+    if (STATIC_MODE) return buildStaticShareUrl(encodeShareState(participants, { title, objective, confirmedId, departureTime }));
     if (!slug) return window.location.href;
     if (kind === "backend") return buildShareUrl(slug, null);
     return buildShareUrl(slug, encodeShareState(participants, { title, objective, confirmedId, departureTime }));

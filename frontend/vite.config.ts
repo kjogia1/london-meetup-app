@@ -27,7 +27,12 @@ function apiProxy(target: string): ProxyOptions {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const backend = env.BACKEND_URL || "http://localhost:3000";
+  // GitHub Pages serves project sites under /<repo>/; set VITE_BASE_PATH=/london-meetup-app/ for that build.
+  let base = env.VITE_BASE_PATH || "/";
+  if (!base.startsWith("/") && !base.startsWith(".")) base = "/" + base;
+  if (!base.endsWith("/")) base += "/";
   return {
+    base,
     plugins: [react(), tailwindcss()],
     server: {
       host: true,

@@ -18,6 +18,11 @@ import type {
   SolveResult,
 } from "../types/meetup";
 import { demoSolve } from "../demo/demoSolver";
+import { staticGeocode } from "../static/geocode";
+import { staticSolve } from "../static/solve";
+
+/** Static hosting (GitHub Pages): no backend; geocode via Photon and solve in the browser (TfL direct). */
+export const STATIC_MODE: boolean = (import.meta.env.VITE_STATIC_MODE as string | undefined) === "true";
 
 /** Base URL of the API. Defaults to same-origin "/api" (proxied to the backend by Vite in dev). */
 export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api";
@@ -122,6 +127,15 @@ export async function solve(participants: Participant[], opts: Partial<SolveRequ
     categories: opts.categories,
     maxResults: opts.maxResults ?? 5,
   };
+  if (STATIC_MODE && participants.length >= 2) {
+    const result = await staticSolve(participants, {
+      objective: body.objective,
+      departureTime: body.departureTime,
+      maxResults: body.maxResults,
+      signal,
+    });
+    return { result: normalizeResult(result), demo: false };
+  }
   if (participants.length < 2) {
     // Backend requires 2-8 participants; show the local single-person preview isochrone instead.
     return { result: demoSolve(participants, { objective: body.objective }), demo: false };
@@ -238,6 +252,7 @@ export async function reverseGeocode(p: LatLon): Promise<string> {
 
 export async function geocode(q: string, opts: { limit?: number; bias?: LatLon; signal?: AbortSignal } = {}): Promise<GeocodeResult[]> {
   const limit = opts.limit ?? 6;
+  if (STATIC_MODE) return staticGeocode(q, limit, opts.bias, opts.signal);
   const params = new URLSearchParams({ q, limit: String(limit) });
   if (opts.bias) {
     params.set("lat", String(opts.bias.lat));

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Meetup</title>
+    <script>
+      // GitHub Pages has no server-side routes: send deep links (e.g. /london-meetup-app/s/<id>#s=...)
+      // back to the app root, keeping the shared state in the URL fragment / query.
+      (function () {
+        var base = "/london-meetup-app/";
+        var path = window.location.pathname;
+        var rest = path.indexOf(base) === 0 ? path.slice(base.length) : "";
+        var m = /^(?:s|m)\/([^/?#]+)/.exec(rest);
+        window.location.replace(base + window.location.search + window.location.hash);
+        void m;
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

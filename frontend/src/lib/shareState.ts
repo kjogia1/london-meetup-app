@@ -73,6 +73,22 @@ export function readShareFragment(hash: string = window.location.hash) {
   return m ? decodeShareState(m[1]) : null;
 }
 
+/** Reads shared state from the URL fragment (#s=...) or, as a fallback, the query string (?s=...). */
+export function readShareFromLocation(loc: Pick<Location, "hash" | "search"> = window.location) {
+  const frag = readShareFragment(loc.hash);
+  if (frag) return frag;
+  const m = /(?:^|[?&])s=([A-Za-z0-9_-]+)/.exec(loc.search);
+  return m ? decodeShareState(m[1]) : null;
+}
+
+/**
+ * Static hosting (GitHub Pages) has no server-side routes, so shared links stay on the page itself:
+ * <origin><base path>#s=<encoded state>. Opening it anywhere restores the whole meetup.
+ */
+export function buildStaticShareUrl(encoded: string): string {
+  return `${window.location.origin}${window.location.pathname}#s=${encoded}`;
+}
+
 export function buildShareUrl(slug: string, encoded: string | null): string {
   const base = `${window.location.origin}${SHARE_PATH}${encodeURIComponent(slug)}`;
   return encoded ? `${base}#s=${encoded}` : base;
