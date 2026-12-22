@@ -1,0 +1,980 @@
+{
+  "schema_version": "1.0",
+  "title": "Meetup App - London & Greater London benchmark scenarios",
+  "owner": "QA & Release Engineer",
+  "created": "2026-12-22",
+  "scope": "London and Greater London (TfL Zones 1-6 and outer London boroughs)",
+  "coordinate_system": "WGS84 decimal degrees",
+  "coordinate_fields": {
+    "fixture": [
+      "lat",
+      "lng"
+    ],
+    "api_contract": [
+      "lat",
+      "lon"
+    ],
+    "mapping": "lng -> lon"
+  },
+  "coordinate_sources": "Station coordinates from TfL Unified API StopPoint search (retrieved 22 Dec 2026); Soho Square and Biggin Hill Valley from OpenStreetMap via Photon. Coordinates rounded to 5-6 decimals.",
+  "modes": [
+    "transit",
+    "cycling",
+    "driving"
+  ],
+  "departure_time_policies": {
+    "weekday_peak_1800": {
+      "day_of_week": "wednesday",
+      "local_time": "18:00",
+      "timezone": "Europe/London",
+      "time_bucket": "weekday_peak",
+      "anchor_rule": "next_occurrence_strictly_after_test_run_date",
+      "note": "Weekday evening peak; use a non-bank-holiday Wednesday."
+    },
+    "weekday_offpeak_1300": {
+      "day_of_week": "wednesday",
+      "local_time": "13:00",
+      "timezone": "Europe/London",
+      "time_bucket": "weekday_offpeak",
+      "anchor_rule": "next_occurrence_strictly_after_test_run_date"
+    },
+    "saturday_evening_1900": {
+      "day_of_week": "saturday",
+      "local_time": "19:00",
+      "timezone": "Europe/London",
+      "time_bucket": "weekend",
+      "anchor_rule": "next_occurrence_strictly_after_test_run_date"
+    },
+    "sunday_morning_1000": {
+      "day_of_week": "sunday",
+      "local_time": "10:00",
+      "timezone": "Europe/London",
+      "time_bucket": "weekend",
+      "anchor_rule": "next_occurrence_strictly_after_test_run_date",
+      "note": "Sunday engineering works are common; record disruptions separately from timetable runs."
+    },
+    "late_night_0100": {
+      "day_of_week": "saturday",
+      "local_time": "01:00",
+      "timezone": "Europe/London",
+      "time_bucket": "night",
+      "anchor_rule": "next_occurrence_strictly_after_test_run_date",
+      "note": "01:00 on Saturday morning, i.e. the Friday-night service. Night Tube runs on Friday and Saturday nights on selected lines only; most National Rail/Overground outer services have stopped."
+    }
+  },
+  "notes": [
+    "Expected behaviour lists assertions, plausible hubs and indicative ranges only; no values are measured API timings.",
+    "Resolve departure_time_policy to a concrete future date in Europe/London at test time."
+  ],
+  "scenario_count": 12,
+  "scenarios": [
+    {
+      "id": "LON-01",
+      "name": "Inner London classic mixed mode",
+      "category": "inner_mixed_mode",
+      "departure_time_policy": "weekday_peak_1800",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Aisha",
+          "label": "Camden Town",
+          "postcode_or_area": "Camden Town Underground Station (NW1)",
+          "lat": 51.53929,
+          "lng": -0.14274,
+          "mode": "transit"
+        },
+        {
+          "name": "Ben",
+          "label": "Brixton",
+          "postcode_or_area": "Brixton Underground Station (SW9)",
+          "lat": 51.46296,
+          "lng": -0.11453,
+          "mode": "transit"
+        },
+        {
+          "name": "Chloe",
+          "label": "Shoreditch High Street",
+          "postcode_or_area": "Shoreditch High Street Rail Station (E1)",
+          "lat": 51.52338,
+          "lng": -0.07525,
+          "mode": "cycling"
+        },
+        {
+          "name": "Dev",
+          "label": "Hammersmith",
+          "postcode_or_area": "Hammersmith station (W6)",
+          "lat": 51.4923,
+          "lng": -0.22362,
+          "mode": "driving"
+        }
+      ],
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "King's Cross St Pancras",
+          "Euston",
+          "Russell Square",
+          "Bloomsbury",
+          "Holborn",
+          "Farringdon",
+          "Angel"
+        ],
+        "plausible_ranges": {
+          "top_candidate_max_minutes": [
+            15,
+            45
+          ],
+          "top_candidate_spread_minutes": [
+            0,
+            20
+          ],
+          "note": "Indicative plausibility bands for sanity checks, not measured values."
+        },
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "Top candidate lies in inner north/central London, not at any single participant's start and not south of the river.",
+          "Each participant's time is computed with their own mode (transit via TfL, cycling/driving via street router).",
+          "Mode asymmetry is reflected: the driver/cyclist legs differ from a straight-line estimate in a network-consistent way.",
+          "UI shows a mode icon beside each person's time pill."
+        ]
+      }
+    },
+    {
+      "id": "LON-02",
+      "name": "North vs south Thames crossing asymmetry",
+      "category": "thames_crossing",
+      "departure_time_policy": "saturday_evening_1900",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Erin",
+          "label": "Greenwich",
+          "postcode_or_area": "Cutty Sark DLR Station (SE10)",
+          "lat": 51.48168,
+          "lng": -0.0108,
+          "mode": "transit"
+        },
+        {
+          "name": "Farid",
+          "label": "Lewisham",
+          "postcode_or_area": "Lewisham station (SE13)",
+          "lat": 51.46508,
+          "lng": -0.01302,
+          "mode": "driving"
+        },
+        {
+          "name": "Grace",
+          "label": "Canary Wharf",
+          "postcode_or_area": "Canary Wharf station (E14)",
+          "lat": 51.50373,
+          "lng": -0.01912,
+          "mode": "transit"
+        },
+        {
+          "name": "Hassan",
+          "label": "Stratford",
+          "postcode_or_area": "Stratford station (E15/E20)",
+          "lat": 51.54151,
+          "lng": -0.00241,
+          "mode": "cycling"
+        },
+        {
+          "name": "Isla",
+          "label": "Brixton",
+          "postcode_or_area": "Brixton Underground Station (SW9)",
+          "lat": 51.46296,
+          "lng": -0.11453,
+          "mode": "transit"
+        }
+      ],
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "Canada Water",
+          "Surrey Quays",
+          "Rotherhithe",
+          "Bermondsey",
+          "London Bridge",
+          "Borough",
+          "Elephant & Castle",
+          "Deptford"
+        ],
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "Crossing the Thames is routed via real crossings (Jubilee line, DLR/Overground under-river sections, road tunnels/bridges); no leg implies a straight line across the river.",
+          "At least one of the top 3 candidates is south of the Thames or at a river crossing hub, reflecting Greenwich/Lewisham/Brixton starts.",
+          "No candidate pin or Fair Zone vertex lies in the Thames water polygon.",
+          "Lewisham driver time accounts for the southern road network, not crow-flies distance."
+        ],
+        "edge_case": "River barrier + mixed modes."
+      }
+    },
+    {
+      "id": "LON-03",
+      "name": "Outer Greater London four-corner spread",
+      "category": "outer_spread",
+      "departure_time_policy": "saturday_evening_1900",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Jack",
+          "label": "Uxbridge",
+          "postcode_or_area": "Uxbridge Underground Station (UB8)",
+          "lat": 51.54657,
+          "lng": -0.47795,
+          "mode": "transit"
+        },
+        {
+          "name": "Kemi",
+          "label": "Bromley",
+          "postcode_or_area": "Bromley South Rail Station (BR1)",
+          "lat": 51.39998,
+          "lng": 0.01734,
+          "mode": "driving"
+        },
+        {
+          "name": "Liam",
+          "label": "Enfield Town",
+          "postcode_or_area": "Enfield Town Rail Station (EN1)",
+          "lat": 51.65203,
+          "lng": -0.07933,
+          "mode": "transit"
+        },
+        {
+          "name": "Maya",
+          "label": "Kingston",
+          "postcode_or_area": "Kingston Rail Station (KT1)",
+          "lat": 51.41275,
+          "lng": -0.30117,
+          "mode": "cycling"
+        }
+      ],
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "Central London interchanges: Waterloo",
+          "London Bridge",
+          "Victoria",
+          "King's Cross St Pancras",
+          "Farringdon",
+          "Tottenham Court Road",
+          "Oxford Circus",
+          "Green Park"
+        ],
+        "plausible_ranges": {
+          "top_candidate_max_minutes": [
+            40,
+            95
+          ],
+          "note": "Indicative; cross-London outer-zone trips are long."
+        },
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "Top candidates are major central/inner interchange hubs reachable from all four corners, not a geometric centroid in an unserved area.",
+          "Kingston cyclist (~south-west) is not assigned an implausibly short time across south/central London.",
+          "Result stays within Greater London and all candidates are stations/areas."
+        ],
+        "edge_case": "Long cross-London journeys; Zone 5-6 starts."
+      }
+    },
+    {
+      "id": "LON-04",
+      "name": "Outer edge / rural-suburban mix with Zone 1",
+      "category": "outer_edge_zone1_mix",
+      "departure_time_policy": "weekday_offpeak_1300",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Noah",
+          "label": "Biggin Hill",
+          "postcode_or_area": "Biggin Hill Valley, Bromley (TN16)",
+          "lat": 51.3102,
+          "lng": 0.02648,
+          "mode": "driving",
+          "note": "Biggin Hill Valley has no rail station; nearest rail is Hayes/Orpington area."
+        },
+        {
+          "name": "Omar",
+          "label": "Chessington",
+          "postcode_or_area": "Chessington South Rail Station (KT9)",
+          "lat": 51.35655,
+          "lng": -0.30816,
+          "mode": "transit"
+        },
+        {
+          "name": "Priya",
+          "label": "Upminster",
+          "postcode_or_area": "Upminster station (RM14)",
+          "lat": 51.55866,
+          "lng": 0.25085,
+          "mode": "transit"
+        },
+        {
+          "name": "Quinn",
+          "label": "Soho",
+          "postcode_or_area": "Soho Square, Soho (W1)",
+          "lat": 51.51529,
+          "lng": -0.13221,
+          "mode": "transit"
+        },
+        {
+          "name": "Ruth",
+          "label": "Shoreditch High Street",
+          "postcode_or_area": "Shoreditch High Street Rail Station (E1)",
+          "lat": 51.52338,
+          "lng": -0.07525,
+          "mode": "cycling"
+        }
+      ],
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "Central/inner south-east London interchanges such as London Bridge",
+          "Waterloo",
+          "Elephant & Castle",
+          "Canada Water",
+          "Stratford",
+          "Liverpool Street"
+        ],
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "Biggin Hill participant is routed from a non-station location (nearest road snap) without error.",
+          "Chessington South and Upminster transit legs use real rail/bus services including access walks.",
+          "Because of the minimax objective, the top candidate is not simply Soho/Shoreditch; the outer participants' times are not extreme outliers relative to the Zone 1 participants without explanation.",
+          "No candidate in countryside, on the M25, or outside Greater London."
+        ],
+        "edge_case": "Outer London edge with sparse transit vs dense Zone 1."
+      }
+    },
+    {
+      "id": "LON-05a",
+      "name": "All-transit outer spread - weekday peak 18:00",
+      "category": "transit_time_comparison",
+      "departure_time_policy": "weekday_peak_1800",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Sam",
+          "label": "Uxbridge",
+          "postcode_or_area": "Uxbridge Underground Station (UB8)",
+          "lat": 51.54657,
+          "lng": -0.47795,
+          "mode": "transit"
+        },
+        {
+          "name": "Tara",
+          "label": "Bromley",
+          "postcode_or_area": "Bromley South Rail Station (BR1)",
+          "lat": 51.39998,
+          "lng": 0.01734,
+          "mode": "transit"
+        },
+        {
+          "name": "Umar",
+          "label": "Enfield Town",
+          "postcode_or_area": "Enfield Town Rail Station (EN1)",
+          "lat": 51.65203,
+          "lng": -0.07933,
+          "mode": "transit"
+        },
+        {
+          "name": "Vicky",
+          "label": "Kingston",
+          "postcode_or_area": "Kingston Rail Station (KT1)",
+          "lat": 51.41275,
+          "lng": -0.30117,
+          "mode": "transit"
+        }
+      ],
+      "comparison_group": "peak_vs_sunday",
+      "compare_with": "LON-05b",
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "Central London interchanges: Waterloo",
+          "London Bridge",
+          "Victoria",
+          "King's Cross St Pancras",
+          "Farringdon",
+          "Oxford Circus"
+        ],
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "Transit times reflect weekday peak timetable.",
+          "Cache keys for TfL station pairs use the weekday_peak bucket."
+        ]
+      }
+    },
+    {
+      "id": "LON-05b",
+      "name": "All-transit outer spread - Sunday morning 10:00",
+      "category": "transit_time_comparison",
+      "departure_time_policy": "sunday_morning_1000",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Sam",
+          "label": "Uxbridge",
+          "postcode_or_area": "Uxbridge Underground Station (UB8)",
+          "lat": 51.54657,
+          "lng": -0.47795,
+          "mode": "transit"
+        },
+        {
+          "name": "Tara",
+          "label": "Bromley",
+          "postcode_or_area": "Bromley South Rail Station (BR1)",
+          "lat": 51.39998,
+          "lng": 0.01734,
+          "mode": "transit"
+        },
+        {
+          "name": "Umar",
+          "label": "Enfield Town",
+          "postcode_or_area": "Enfield Town Rail Station (EN1)",
+          "lat": 51.65203,
+          "lng": -0.07933,
+          "mode": "transit"
+        },
+        {
+          "name": "Vicky",
+          "label": "Kingston",
+          "postcode_or_area": "Kingston Rail Station (KT1)",
+          "lat": 51.41275,
+          "lng": -0.30117,
+          "mode": "transit"
+        }
+      ],
+      "comparison_group": "peak_vs_sunday",
+      "compare_with": "LON-05a",
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "Central London interchanges: Waterloo",
+          "London Bridge",
+          "Victoria",
+          "King's Cross St Pancras",
+          "Farringdon",
+          "Oxford Circus"
+        ],
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "Transit times reflect Sunday timetable (lower frequency, possible engineering works).",
+          "Sunday result must not be identical to LON-05a purely because of a shared cache entry; time bucket differs.",
+          "If Sunday closures force bus replacement or long waits, times increase or a warning is shown; no daytime-weekday journey is reused.",
+          "Compare per-person times with LON-05a and record deltas; flag if Sunday is faster than peak by more than a small margin without explanation."
+        ]
+      }
+    },
+    {
+      "id": "LON-06",
+      "name": "Late-night Saturday 01:00 - Night Tube vs outer rail gap",
+      "category": "late_night_transit_gap",
+      "departure_time_policy": "late_night_0100",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Will",
+          "label": "Brixton",
+          "postcode_or_area": "Brixton Underground Station (SW9)",
+          "lat": 51.46296,
+          "lng": -0.11453,
+          "mode": "transit",
+          "note": "Victoria line serves Brixton; Night Tube runs Friday/Saturday nights."
+        },
+        {
+          "name": "Xena",
+          "label": "Walthamstow",
+          "postcode_or_area": "Walthamstow Central station (E17)",
+          "lat": 51.58295,
+          "lng": -0.01984,
+          "mode": "transit",
+          "note": "Victoria line; Night Tube on Friday/Saturday nights."
+        },
+        {
+          "name": "Yusuf",
+          "label": "Sutton",
+          "postcode_or_area": "Sutton (London) Rail Station (SM1)",
+          "lat": 51.359533,
+          "lng": -0.191215,
+          "mode": "transit",
+          "note": "Sutton rail: no Night Tube; overnight options limited to night buses."
+        },
+        {
+          "name": "Zara",
+          "label": "Stratford",
+          "postcode_or_area": "Stratford station (E15/E20)",
+          "lat": 51.54151,
+          "lng": -0.00241,
+          "mode": "cycling"
+        }
+      ],
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "Victoria line / night bus corridors through central and south London, e.g. Stockwell",
+          "Vauxhall",
+          "Victoria",
+          "Oval",
+          "Elephant & Castle",
+          "London Bridge"
+        ],
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "Night Tube availability is used where it exists (Brixton, Walthamstow) and not assumed elsewhere.",
+          "Sutton participant: if no rail journey exists at 01:00, fall back to night bus, then walking/cycling estimate, with a warning (backend §3.5); never return a daytime rail time.",
+          "No participant is marked reachable by a service that does not run at this time.",
+          "warnings[] explains any estimated or fallback legs; UI shows degraded/estimated labelling."
+        ],
+        "edge_case": "Overnight service gaps."
+      }
+    },
+    {
+      "id": "LON-07",
+      "name": "Impossible overlap under a 25-minute per-person cap",
+      "category": "tight_cap_no_overlap",
+      "departure_time_policy": "saturday_evening_1900",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Amir",
+          "label": "Uxbridge",
+          "postcode_or_area": "Uxbridge Underground Station (UB8)",
+          "lat": 51.54657,
+          "lng": -0.47795,
+          "mode": "transit"
+        },
+        {
+          "name": "Beth",
+          "label": "Upminster",
+          "postcode_or_area": "Upminster station (RM14)",
+          "lat": 51.55866,
+          "lng": 0.25085,
+          "mode": "transit"
+        },
+        {
+          "name": "Carl",
+          "label": "Bromley",
+          "postcode_or_area": "Bromley South Rail Station (BR1)",
+          "lat": 51.39998,
+          "lng": 0.01734,
+          "mode": "driving"
+        }
+      ],
+      "expected_behavior": {
+        "constraints": {
+          "max_minutes_per_person": 25,
+          "note": "No API field for a cap is defined yet (backend §3.3 mentions an optional cap). If unsupported, run without the cap; the 25-min band overlap should still be empty."
+        },
+        "plausible_fair_zone_hubs": [
+          "Central London compromise hubs, e.g. Waterloo",
+          "London Bridge",
+          "Bank",
+          "Liverpool Street",
+          "Stratford (as interchange) - whichever minimises the worst trip"
+        ],
+        "fallback_rules": [
+          "Relax the band stepwise (design: up to 45-60 min) and return the closest fair compromise labelled e.g. 'Closest fair zone (~X min each)'.",
+          "Emit a warning such as NO_OVERLAP (and cap exceeded, if a cap exists).",
+          "Do not return HTTP 5xx, an empty map, or zero candidates without explanation. If the backend returns 422, the UI must still show an explanatory state, not a blank map."
+        ],
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "At least one candidate returned or a clear explanatory state.",
+          "No candidate on the M25, A406, A13 or in the Thames/reservoirs.",
+          "fairZone is non-null or explicitly explained."
+        ],
+        "edge_case": "Opposite sides of Greater London."
+      }
+    },
+    {
+      "id": "LON-08",
+      "name": "Co-located cluster at Canary Wharf plus one in Richmond",
+      "category": "colocated_cluster_outlier",
+      "departure_time_policy": "weekday_peak_1800",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Dana",
+          "label": "Canary Wharf",
+          "postcode_or_area": "Canary Wharf station (E14)",
+          "lat": 51.50373,
+          "lng": -0.01912,
+          "mode": "transit"
+        },
+        {
+          "name": "Eli",
+          "label": "Canary Wharf",
+          "postcode_or_area": "Canary Wharf station (E14)",
+          "lat": 51.50373,
+          "lng": -0.01912,
+          "mode": "cycling"
+        },
+        {
+          "name": "Faye",
+          "label": "Canary Wharf",
+          "postcode_or_area": "Canary Wharf station (E14)",
+          "lat": 51.50373,
+          "lng": -0.01912,
+          "mode": "driving"
+        },
+        {
+          "name": "Gus",
+          "label": "Richmond",
+          "postcode_or_area": "Richmond station (TW9)",
+          "lat": 51.46315,
+          "lng": -0.30145,
+          "mode": "transit"
+        }
+      ],
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "East-west corridor between Richmond and Canary Wharf via central London, e.g. Waterloo",
+          "Southwark",
+          "London Bridge",
+          "Westminster",
+          "Victoria",
+          "Green Park",
+          "Bond Street"
+        ],
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "The three Canary Wharf participants (different modes) have times computed independently per mode.",
+          "Outlier protection: the top candidate's maximum time is lower than the maximum time at Canary Wharf itself; the result is not pinned at the cluster simply because 3 of 4 start there.",
+          "Equally, the result is not pinned at Richmond; it balances the cluster and the outlier.",
+          "Duplicate starts at the same point: participants with the same mode at the same point get identical times.",
+          "If Gus's best achievable time > 2x the median of the others, an outlier warning is returned (backend §3.3)."
+        ],
+        "comparison": {
+          "baseline": "geographic centroid of starts lies near Canary Wharf; the fair result should be west of it"
+        },
+        "edge_case": "Weighting of co-located participants (open spec question)."
+      }
+    },
+    {
+      "id": "LON-09",
+      "name": "Driver into Soho / Congestion Charge zone vs Tube riders",
+      "category": "congestion_ltn_asymmetry",
+      "departure_time_policy": "weekday_peak_1800",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Hana",
+          "label": "Camden Town",
+          "postcode_or_area": "Camden Town Underground Station (NW1)",
+          "lat": 51.53929,
+          "lng": -0.14274,
+          "mode": "transit"
+        },
+        {
+          "name": "Ivan",
+          "label": "Clapham Junction",
+          "postcode_or_area": "Clapham Junction station (SW11)",
+          "lat": 51.46372,
+          "lng": -0.169,
+          "mode": "transit"
+        },
+        {
+          "name": "Jo",
+          "label": "Dalston",
+          "postcode_or_area": "Dalston Junction Rail Station (E8)",
+          "lat": 51.54612,
+          "lng": -0.07514,
+          "mode": "cycling",
+          "note": "Route towards the West End passes LTN/filtered streets."
+        },
+        {
+          "name": "Kai",
+          "label": "Greenwich",
+          "postcode_or_area": "Cutty Sark DLR Station (SE10)",
+          "lat": 51.48168,
+          "lng": -0.0108,
+          "mode": "driving",
+          "note": "Destination in Congestion Charge Zone; weekday charging hours apply."
+        }
+      ],
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "Central/inner London hubs such as Waterloo",
+          "London Bridge",
+          "Elephant & Castle",
+          "Borough",
+          "Farringdon",
+          "Holborn"
+        ],
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "Top candidate is not assumed to be Soho just because it is central; driving into the West End at peak is slow and parking/egress time is included if the architecture adds it.",
+          "Cycling route respects one-way streets and filtered permeability where the router models them.",
+          "Driving time is not faster than physically plausible for peak central London; if the router has no traffic model, the limitation is documented/labelled.",
+          "Each mode icon displayed next to its time pill."
+        ],
+        "edge_case": "Congestion Charge, LTNs, pedestrianised West End streets."
+      }
+    },
+    {
+      "id": "LON-10",
+      "name": "Maximum group size: 8 participants across all three modes",
+      "category": "max_group_stress",
+      "departure_time_policy": "saturday_evening_1900",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Lena",
+          "label": "Ealing Broadway",
+          "postcode_or_area": "Ealing Broadway station (W5)",
+          "lat": 51.51499,
+          "lng": -0.30213,
+          "mode": "transit"
+        },
+        {
+          "name": "Mo",
+          "label": "Ilford",
+          "postcode_or_area": "Ilford Rail Station (IG1)",
+          "lat": 51.55912,
+          "lng": 0.06968,
+          "mode": "transit"
+        },
+        {
+          "name": "Nia",
+          "label": "Croydon",
+          "postcode_or_area": "East Croydon station (CR0)",
+          "lat": 51.376,
+          "lng": -0.09117,
+          "mode": "driving"
+        },
+        {
+          "name": "Oli",
+          "label": "Harrow",
+          "postcode_or_area": "Harrow-on-the-Hill station (HA1)",
+          "lat": 51.5792,
+          "lng": -0.33723,
+          "mode": "cycling"
+        },
+        {
+          "name": "Pia",
+          "label": "Woolwich",
+          "postcode_or_area": "Woolwich Arsenal station (SE18)",
+          "lat": 51.48996,
+          "lng": 0.06917,
+          "mode": "transit"
+        },
+        {
+          "name": "Raj",
+          "label": "Wimbledon",
+          "postcode_or_area": "Wimbledon station (SW19)",
+          "lat": 51.42151,
+          "lng": -0.20644,
+          "mode": "driving"
+        },
+        {
+          "name": "Sara",
+          "label": "Tottenham Hale",
+          "postcode_or_area": "Tottenham Hale station (N17)",
+          "lat": 51.58832,
+          "lng": -0.06024,
+          "mode": "cycling"
+        },
+        {
+          "name": "Tom",
+          "label": "Highbury & Islington",
+          "postcode_or_area": "Highbury & Islington station (N5)",
+          "lat": 51.54627,
+          "lng": -0.10354,
+          "mode": "transit"
+        }
+      ],
+      "expected_behavior": {
+        "plausible_fair_zone_hubs": [
+          "Central London interchanges, e.g. King's Cross St Pancras",
+          "Farringdon",
+          "Waterloo",
+          "London Bridge",
+          "Bank",
+          "Liverpool Street",
+          "Oxford Circus"
+        ],
+        "assertions": [
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "All 8 participants are included; each candidate has 8 PersonTime entries.",
+          "8 distinct participant colours/pins rendered (design palette lists 6; frontend extends to 8).",
+          "Adding a 9th participant is rejected with HTTP 400 (backend) and a clear UI message.",
+          "Solve completes within the client timeout (frontend solve timeout 20 s) on a warm cache; record cold and warm latency.",
+          "Outbound TfL calls stay within throttle (<= 8 req/s, concurrency <= 5)."
+        ],
+        "performance_budget": {
+          "warm_cache_p95_ms": 3000,
+          "cold_cache_p95_ms": 15000,
+          "note": "Proposed budgets for agreement."
+        }
+      }
+    },
+    {
+      "id": "LON-11",
+      "name": "Input & resilience edge cases: ambiguous query, partial group, routing timeout/429, stateless link",
+      "category": "input_and_api_resilience",
+      "departure_time_policy": "weekday_offpeak_1300",
+      "objective": "fair",
+      "participants": [
+        {
+          "name": "Vic",
+          "label": "Finsbury Park",
+          "postcode_or_area": "Finsbury Park station (N4)",
+          "lat": 51.56478,
+          "lng": -0.10588,
+          "mode": "transit"
+        },
+        {
+          "name": "Wes",
+          "label": "Peckham Rye",
+          "postcode_or_area": "Peckham Rye Rail Station (SE15)",
+          "lat": 51.47003,
+          "lng": -0.06941,
+          "mode": "cycling"
+        },
+        {
+          "name": "Xiu",
+          "label": "Canada Water",
+          "postcode_or_area": "Canada Water station (SE16)",
+          "lat": 51.49805,
+          "lng": -0.04967,
+          "mode": "transit"
+        },
+        {
+          "name": "Yan",
+          "label": "Richmond",
+          "postcode_or_area": "Richmond station (TW9)",
+          "lat": 51.46315,
+          "lng": -0.30145,
+          "mode": "driving"
+        }
+      ],
+      "expected_behavior": {
+        "assertions": [
+          "Session/link loads without error.",
+          "Response is HTTP 200 with a SolveResult; no unhandled error.",
+          "Returns 3-5 candidates unless fewer distinct visitable areas exist (then explain in warnings).",
+          "Every candidate has kind 'area' or 'station' (MVP), lies inside Greater London, and is visitable: not in the Thames or other water, not on a motorway/major road carriageway, not on rail tracks or restricted land.",
+          "For every candidate, summary.spreadMinutes == maxMinutes - minMinutes and one PersonTime exists per participant.",
+          "Candidates are ranked by ascending score and are distinct (>= ~800 m apart or different stations/neighbourhoods).",
+          "Warnings are propagated to the UI whenever results are estimated or partial."
+        ],
+        "sub_cases": [
+          {
+            "id": "LON-11a",
+            "name": "Ambiguous geocode",
+            "input": {
+              "geocode_query": "Paddington"
+            },
+            "assertions": [
+              "Autocomplete returns multiple distinguishable results (e.g. Paddington station vs Paddington area) and lets the user choose; no silent wrong pick without the label being shown.",
+              "If the backend auto-resolves an ambiguous TfL location, the chosen label is recorded/displayed (backend §3.5)."
+            ]
+          },
+          {
+            "id": "LON-11b",
+            "name": "Ambiguous station name",
+            "input": {
+              "geocode_query": "Victoria"
+            },
+            "assertions": [
+              "Results distinguish London Victoria from other 'Victoria' matches; London results ranked first when biased to London."
+            ]
+          },
+          {
+            "id": "LON-11c",
+            "name": "Partial group on shared link",
+            "input": {
+              "session_participants": 1
+            },
+            "assertions": [
+              "Opening a shared link with only 1 participant shows that pin plus a single ~20-min isochrone preview and a prompt to share/add another person (design §5).",
+              "No solver error; result may carry NEED_MORE_PARTICIPANTS warning.",
+              "POST /api/solve with fewer than 2 participants returns 400 if called directly."
+            ]
+          },
+          {
+            "id": "LON-11d",
+            "name": "Outside Greater London",
+            "input": {
+              "geocode_query": "Brighton"
+            },
+            "assertions": [
+              "Result outside Greater London is flagged or rejected per product decision (open question); never silently used."
+            ]
+          },
+          {
+            "id": "LON-11e",
+            "fault": "TfL/street provider times out for exactly one participant (e.g. Wes)",
+            "assertions": [
+              "Response still returns results for the group or a clearly partial result with warnings[] naming the affected participant.",
+              "UI shows a degraded banner; other participants' pins and times remain visible.",
+              "No blank map, no crash."
+            ]
+          },
+          {
+            "id": "LON-11f",
+            "fault": "Provider returns HTTP 429",
+            "assertions": [
+              "Backend serves stale cache if available (marked estimated), else secondary provider, else flagged estimate (backend §5.4).",
+              "Frontend: if backend returns 429, any fallback estimate is labelled as estimated (BACKEND_ERROR / DEMO_ESTIMATES warnings surfaced)."
+            ]
+          },
+          {
+            "id": "LON-11g",
+            "fault": "All routing providers unavailable (503)",
+            "assertions": [
+              "Clear error banner with retry; existing pins remain; no unlabelled fake results."
+            ]
+          },
+          {
+            "id": "LON-11h",
+            "fault": "Backend unreachable; session shared as stateless /m/<slug>#s=... link",
+            "assertions": [
+              "Link decodes on another device and shows the same participants.",
+              "Snapshot semantics: later edits are not live-synced; UI must not imply live updates if unsupported (open question).",
+              "Malformed fragment is ignored gracefully."
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

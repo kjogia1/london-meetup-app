@@ -1,0 +1,19 @@
+# Self-hosted Valhalla for Greater London (zero-cost, no API keys).
+# Requires Docker. Docker is NOT installed on the dev box yet; run this where Docker is available.
+# Usage: ./scripts/setup-valhalla.sh   (downloads the extract, then builds tiles on first start)
+services:
+  valhalla:
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    container_name: meetup-valhalla
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./data/valhalla:/custom_files
+    environment:
+      - tile_urls=https://download.geofabrik.de/europe/united-kingdom/england/greater-london-latest.osm.pbf
+      - serve_tiles=True
+      - build_tar=True
+      - use_tiles_ignore_pbf=True
+      - build_admins=True
+      - build_time_zones=True
+    restart: unless-stopped

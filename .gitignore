@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+backend/data/osm/
+*.sqlite*
+*.log
+.DS_Store
